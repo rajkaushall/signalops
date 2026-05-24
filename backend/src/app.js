@@ -1,11 +1,3 @@
-// src/app.js
-// The Express application setup.
-// Registers all middleware and routes.
-// Kept separate from server.js so it's easier to test.
-
-require('dotenv').config();
-require('express-async-errors'); // must be required before routes
-
 const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');

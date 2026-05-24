@@ -3,6 +3,7 @@
 // Kept minimal — only starts the server, handles uncaught errors.
 
 require('dotenv').config();
+require('express-async-errors');
 const app = require('./app');
 const config = require('./config/env');
 
