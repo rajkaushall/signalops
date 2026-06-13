@@ -2,45 +2,52 @@ const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
 const morgan = require('morgan');
+const config = require('./config/env');
 
 const errorMiddleware = require('./common/middleware/error.middleware');
-const healthRoutes = require('./modules/health/health.routes');
+const { authenticate, authorizeOrganization } = require('./common/middleware/auth.middleware');
 const ApiError = require('./common/utils/ApiError');
+
+const healthRoutes = require('./modules/health/health.routes');
+const authRoutes = require('./modules/auth/auth.routes');
+const organizationRoutes = require('./modules/organizations/organization.routes');
+const teamRoutes = require('./modules/teams/team.routes');
+const serviceRoutes = require('./modules/services/service.routes');
+const apiKeyRoutes = require('./modules/apiKeys/apiKey.routes');
+const ingestionRoutes = require('./modules/ingestion/ingestion.routes');
+const alertRuleRoutes = require('./modules/alertRules/alertRule.routes');
+const alertRoutes = require('./modules/alerts/alert.routes');
+const incidentRoutes = require('./modules/incidents/incident.routes');
 
 const app = express();
 
-// ─── Security Middleware ───────────────────────────────────────────────────────
-// helmet sets secure HTTP headers (prevents clickjacking, XSS, etc.)
 app.use(helmet());
-
-// cors allows the frontend origin to call this API
 app.use(cors({
-  origin: process.env.FRONTEND_URL || 'http://localhost:3000',
+  origin: config.frontendUrl,
   credentials: true,
 }));
-
-// ─── Request Parsing ───────────────────────────────────────────────────────────
-// Parse JSON bodies — without this, req.body is undefined
-app.use(express.json({ limit: '10kb' })); // 10kb limit prevents huge payloads
+app.use(express.json({ limit: '100kb' }));
 app.use(express.urlencoded({ extended: true }));
 
-// ─── Request Logging ──────────────────────────────────────────────────────────
-// morgan logs every request: method, path, status, response time
-if (process.env.NODE_ENV === 'development') {
+if (config.env === 'development') {
   app.use(morgan('dev'));
 }
 
-// ─── Routes ───────────────────────────────────────────────────────────────────
 app.use('/api/v1/health', healthRoutes);
+app.use('/api/v1/auth', authRoutes);
+app.use('/api/v1/organizations', authenticate, organizationRoutes);
+app.use('/api/v1/organizations/:organizationId/teams', authenticate, authorizeOrganization, teamRoutes);
+app.use('/api/v1/organizations/:organizationId/services', authenticate, authorizeOrganization, serviceRoutes);
+app.use('/api/v1/organizations/:organizationId/services/:serviceId/api-keys', authenticate, authorizeOrganization, apiKeyRoutes);
+app.use('/api/v1/ingestion', ingestionRoutes);
+app.use('/api/v1/organizations/:organizationId/alert-rules', authenticate, authorizeOrganization, alertRuleRoutes);
+app.use('/api/v1/organizations/:organizationId/alerts', authenticate, authorizeOrganization, alertRoutes);
+app.use('/api/v1/organizations/:organizationId/incidents', authenticate, authorizeOrganization, incidentRoutes);
 
-// ─── 404 Handler ──────────────────────────────────────────────────────────────
-// If no route matched, return 404
 app.use((req, res, next) => {
   next(new ApiError(404, `Route ${req.method} ${req.originalUrl} not found`));
 });
 
-// ─── Global Error Handler ─────────────────────────────────────────────────────
-// Must be registered last — after all routes
 app.use(errorMiddleware);
 
 module.exports = app;

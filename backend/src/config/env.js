@@ -1,23 +1,25 @@
-// src/config/env.js
-// Centralized environment configuration
-// Why: Never read process.env scattered throughout the codebase.
-// If a variable name changes, you fix it in ONE place.
+const env = process.env.NODE_ENV || 'development';
+const isProduction = env === 'production';
 
-const requiredEnvVars = ['NODE_ENV', 'PORT'];
+const requireInProduction = (name, fallback) => {
+  const value = process.env[name] || fallback;
 
-requiredEnvVars.forEach((varName) => {
-  if (!process.env[varName]) {
-    throw new Error(`Missing required environment variable: ${varName}`);
+  if (isProduction && !process.env[name]) {
+    throw new Error(`Missing required production environment variable: ${name}`);
   }
-});
+
+  return value;
+};
 
 const config = {
-  env: process.env.NODE_ENV,
-  port: parseInt(process.env.PORT, 10) || 5000,
-  mongoUri: process.env.MONGODB_URI || 'mongodb://localhost:27017/signalops',
+  env,
+  isTest: env === 'test',
+  port: Number(process.env.PORT || 5000),
+  frontendUrl: process.env.FRONTEND_URL || 'http://localhost:3000',
+  mongoUri: requireInProduction('MONGODB_URI', 'mongodb://localhost:27017/signalops'),
   jwt: {
-    accessSecret: process.env.JWT_ACCESS_SECRET || 'dev_access_secret',
-    refreshSecret: process.env.JWT_REFRESH_SECRET || 'dev_refresh_secret',
+    accessSecret: requireInProduction('JWT_ACCESS_SECRET', 'dev_access_secret_change_me'),
+    refreshSecret: requireInProduction('JWT_REFRESH_SECRET', 'dev_refresh_secret_change_me'),
     accessExpiresIn: process.env.JWT_ACCESS_EXPIRES_IN || '15m',
     refreshExpiresIn: process.env.JWT_REFRESH_EXPIRES_IN || '7d',
   },
@@ -25,11 +27,15 @@ const config = {
     url: process.env.REDIS_URL || 'redis://localhost:6379',
   },
   openai: {
-    apiKey: process.env.OPENAI_API_KEY,
+    apiKey: process.env.OPENAI_API_KEY || '',
   },
   slack: {
-    webhookUrl: process.env.SLACK_WEBHOOK_URL,
+    webhookUrl: process.env.SLACK_WEBHOOK_URL || '',
   },
 };
+
+if (!Number.isInteger(config.port) || config.port <= 0) {
+  throw new Error('PORT must be a positive integer');
+}
 
 module.exports = config;

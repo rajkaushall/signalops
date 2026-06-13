@@ -1,7 +1,6 @@
-// src/modules/health/health.routes.js
-
 const router = require('express').Router();
 const ApiResponse = require('../../common/utils/ApiResponse');
+const config = require('../../config/env');
 
 router.get('/', (req, res) => {
   res.status(200).json(
@@ -10,7 +9,7 @@ router.get('/', (req, res) => {
       {
         status: 'ok',
         timestamp: new Date().toISOString(),
-        environment: process.env.NODE_ENV,
+        environment: config.env,
         uptime: `${Math.floor(process.uptime())}s`,
       },
       'Server is healthy'
