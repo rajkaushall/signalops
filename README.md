@@ -1,43 +1,132 @@
-# SignalOps — AI-Powered Incident Management Platform
+# SignalOps
 
-SignalOps is a production-grade, AI-powered incident management platform 
-that helps engineering teams detect, investigate, and resolve service incidents.
+SignalOps is an AI-ready incident management platform for engineering teams. It connects service log ingestion, alert rules, incident tracking, timeline evidence, and a browser-based command console into one workflow inspired by PagerDuty, Datadog alerts, and Incident.io.
 
-## Problem Statement
+## MVP
 
-Engineering teams operating distributed systems need fast alerting, 
-clear timelines, root cause insights, and quality postmortems when incidents occur.
-SignalOps connects log ingestion → alert rules → incident tracking → 
-AI root cause analysis → postmortem generation into one cohesive platform.
+The current MVP includes production-style backend architecture plus a usable React operations console:
+
+- JWT authentication with refresh-token rotation
+- Multi-tenant organizations, teams, and services
+- Per-service ingestion API keys with one-time raw key display
+- Log ingestion through `X-SignalOps-Api-Key`
+- Redis/BullMQ alert-evaluation worker
+- Threshold alert rules with deduplication
+- Automatic incident creation and append-only incident timelines
+- React console for auth, tenant setup, services, API keys, ingestion, rules, alerts, incidents, and timelines
+- Jest + Supertest integration tests on MongoDB Memory Server
+- Docker Compose for MongoDB and Redis
+- GitHub Actions backend CI
+
+OpenAI analysis, Slack notifications, Prometheus/Grafana, and k6 load tests are intentionally deferred after the MVP.
 
 ## Tech Stack
 
-| Area       | Technology                          |
-|------------|-------------------------------------|
-| Backend    | Node.js, Express.js                 |
-| Frontend   | React.js, Vite                      |
-| Database   | MongoDB, Mongoose                   |
-| Cache      | Redis                               |
-| Queue      | BullMQ                              |
-| AI         | OpenAI API                          |
-| Auth       | JWT + Refresh Tokens                |
-| DevOps     | Docker, Docker Compose              |
-| CI/CD      | GitHub Actions                      |
-| Monitoring | Prometheus, Grafana                 |
-| Load Test  | k6                                  |
+| Area | Technology |
+| --- | --- |
+| API | Node.js, Express |
+| Database | MongoDB, Mongoose |
+| Queue | Redis, BullMQ |
+| Auth | JWT, bcryptjs |
+| Validation | Zod |
+| Frontend | React, Vite, lucide-react |
+| Tests | Jest, Supertest, mongodb-memory-server |
+| DevOps | Docker Compose, GitHub Actions |
+| Future AI | OpenAI API |
 
-## MVP Workflow
+## Quick Start
 
-1. User registers and authenticates
-2. User creates an organization
-3. User registers services
-4. Services send log events via ingestion API
-5. Alert rules evaluate log patterns
-6. Alerts automatically create incidents
-7. Incidents track a timeline of events
-8. AI generates root cause analysis and summary
-9. Team is notified via Slack
-10. AI generates postmortem report
+```bash
+git clone https://github.com/rajkaushall/signalops.git
+cd signalops/backend
+npm install
+copy .env.example .env
+```
 
-## Current Status
-Phase 0 — Project planning and setup
+Install the frontend:
+
+```bash
+cd ../frontend
+npm install
+copy .env.example .env
+```
+
+Start local infrastructure:
+
+```bash
+cd ..
+docker compose -f infra/docker-compose.yml up -d
+```
+
+Run the API and worker in separate terminals:
+
+```bash
+cd backend
+npm run dev
+```
+
+```bash
+cd backend
+npm run worker:alerts
+```
+
+Run the frontend console:
+
+```bash
+cd frontend
+npm run dev
+```
+
+Health check:
+
+```bash
+curl http://localhost:5000/api/v1/health
+```
+
+Frontend URL:
+
+```text
+http://localhost:3000
+```
+
+## API Overview
+
+Auth:
+
+- `POST /api/v1/auth/register`
+- `POST /api/v1/auth/login`
+- `POST /api/v1/auth/refresh`
+- `POST /api/v1/auth/logout`
+- `GET /api/v1/auth/me`
+
+Tenant resources:
+
+- `/api/v1/organizations`
+- `/api/v1/organizations/:organizationId/teams`
+- `/api/v1/organizations/:organizationId/services`
+- `/api/v1/organizations/:organizationId/services/:serviceId/api-keys`
+
+Incident workflow:
+
+- `POST /api/v1/ingestion/events`
+- `/api/v1/organizations/:organizationId/alert-rules`
+- `/api/v1/organizations/:organizationId/alerts`
+- `/api/v1/organizations/:organizationId/incidents`
+- `/api/v1/organizations/:organizationId/incidents/:incidentId/timeline`
+
+## Development
+
+```bash
+cd backend
+npm test
+npm run lint
+```
+
+The test suite uses MongoDB Memory Server and runs alert evaluation synchronously in test mode, so Redis is not required for tests.
+
+Frontend production build:
+
+```bash
+cd frontend
+npm run build
+```
